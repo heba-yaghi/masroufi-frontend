@@ -1,10 +1,21 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import DashboardLayout from '@/layouts/DashboardLayout.vue'
+import { useMasroufiStore } from '@/stores/masroufi'
 
 const routes = [
   {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+    meta: {
+      title: 'تسجيل الدخول | مصروفي',
+      guestOnly: true,
+    },
+  },
+  {
     path: '/',
     component: DashboardLayout,
+    meta: { requiresAuth: true },
     children: [
       {
         path: '',
@@ -103,6 +114,19 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+})
+
+router.beforeEach((to, from, next) => {
+  const store = useMasroufiStore()
+  const isAuthenticated = !store.showAuthModal
+
+  if (to.matched.some((record) => record.meta.requiresAuth) && !isAuthenticated) {
+    next({ name: 'login' })
+  } else if (to.meta.guestOnly && isAuthenticated) {
+    next({ name: 'dashboard' })
+  } else {
+    next()
+  }
 })
 
 export default router
